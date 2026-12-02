@@ -1,25 +1,20 @@
 package com.luckyzyx.luckytool.ui.compose.scopes.statusbar
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luckyzyx.luckytool.R
+import com.luckyzyx.luckytool.ui.compose.PageSpec
 import com.luckyzyx.luckytool.ui.compose.components.ColorPickerDialog
 import com.luckyzyx.luckytool.ui.compose.components.PrefColorPreview
 import com.luckyzyx.luckytool.ui.compose.components.PrefRow
 import com.luckyzyx.luckytool.ui.compose.components.PrefRowInset
-import com.luckyzyx.luckytool.ui.compose.scopes.ScopePageSpec
 import com.luckyzyx.luckytool.utils.A13
-import com.luckyzyx.luckytool.utils.A16
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.SDK
 import com.luckyzyx.luckytool.utils.arraySummaryLine
@@ -37,14 +32,14 @@ object StatusBarControlCenterPage {
 
     private const val PROGRESS_COLOR_KEY = "custom_control_center_progress_percent_color"
 
-    val spec = ScopePageSpec(
+    val spec = PageSpec(
         pageKey = "statusbar_control_center",
         prefsName = ModulePrefs,
         packName = "com.android.systemui",
         scopes = arrayOf("com.android.systemui"),
         restartEnabled = true,
     ) {
-        val c = requireNotNull(context) { "ScopeScreen 未注入 Context" }
+        val c = requireNotNull(context) { "PageScreen 未注入 Context" }
         val osCode = getOSVersionCode
         // 时钟相关
         group(title = c.getString(R.string.ControlCenter_Clock_Related)) {
@@ -97,7 +92,11 @@ object StatusBarControlCenterPage {
                     notify = true,
                 )
             }
-            if (SDK >= A13 && isZh(c) && state.getBoolean("statusbar_control_center_date_show_lunar", false)) {
+            if (SDK >= A13 && isZh(c) && state.getBoolean(
+                    "statusbar_control_center_date_show_lunar",
+                    false
+                )
+            ) {
                 list(
                     key = "statusbar_control_center_date_set_display_mode_horizontal",
                     title = c.getString(R.string.statusbar_control_center_date_set_display_mode_horizontal),
@@ -117,6 +116,12 @@ object StatusBarControlCenterPage {
         }
         // 通知中心
         group(title = c.getString(R.string.ControlCenterNotificationCenter)) {
+            if (osCode >= 40) {
+                switch(
+                    key = "center_notification_center_header_datetime",
+                    title = c.getString(R.string.center_notification_center_header_datetime),
+                )
+            }
             if (osCode >= 23) {
                 switch(
                     key = "enable_notification_side_spacing",
@@ -286,21 +291,18 @@ object StatusBarControlCenterPage {
                 summary = c.getString(R.string.current_mode) + ": %s",
                 notify = true,
             )
-            // Android 16 起宿主改由控制中心底栏的协程流程驱动，这个功能只保留到 16 以下
-            if (SDK < A16) {
-                list(
-                    key = "remove_control_center_networkwarn",
-                    title = c.getString(R.string.remove_control_center_networkwarn),
-                    entries = c.resources.getStringArray(R.array.statusbar_control_center_networkwarn_entries),
-                    entryValues = arrayOf("0", "1", "2"),
-                    default = "0",
-                    summary = arraySummaryLine(
-                        c.getString(R.string.current_mode) + ": %s",
-                        c.getString(R.string.remove_control_center_networkwarn_summary)
-                    ),
-                    notify = true,
-                )
-            }
+            list(
+                key = "remove_control_center_networkwarn",
+                title = c.getString(R.string.remove_control_center_networkwarn),
+                entries = c.resources.getStringArray(R.array.statusbar_control_center_networkwarn_entries),
+                entryValues = arrayOf("0", "1", "2"),
+                default = "0",
+                summary = arraySummaryLine(
+                    c.getString(R.string.current_mode) + ": %s",
+                    c.getString(R.string.remove_control_center_networkwarn_summary)
+                ),
+                notify = true,
+            )
             if (osCode < 34) {
                 slider(
                     key = "custom_control_center_background_transparency",

@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,14 +25,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luckyzyx.luckytool.R
 import com.luckyzyx.luckytool.ui.compose.components.PrefRow
 import com.luckyzyx.luckytool.ui.compose.components.PrefGroup
-import com.luckyzyx.luckytool.ui.compose.components.coui.CouiTextButton
-import com.luckyzyx.luckytool.ui.compose.scopes.ScopePageSpec
+import com.luckyzyx.luckytool.ui.compose.components.PrefTextButton
+import com.luckyzyx.luckytool.ui.compose.PageSpec
 import com.luckyzyx.luckytool.ui.service.XposedServiceBridge
-import com.luckyzyx.luckytool.ui.theme.LocalUiMode
-import com.luckyzyx.luckytool.ui.theme.UiMode
 import com.luckyzyx.luckytool.utils.AppPermission
 import com.luckyzyx.luckytool.utils.DeviceUtils
 import com.luckyzyx.luckytool.utils.PermissionUtils
+import com.luckyzyx.luckytool.utils.PrefState
 import com.luckyzyx.luckytool.utils.SettingsPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,14 +40,14 @@ import kotlinx.coroutines.withContext
  * 应用权限页（pageKey = `app_permission`）。
  *
  * 同一份内容 [AppPermissionContent] 有两个消费方，各自的宿主 Activity 不同：
- * - 设置页入口（本 [spec]）：二级页由 SecondaryActivity 承载，正常态、可返回；
+ * - 设置页入口（本 [spec]）：二级页由 PageActivity 承载，正常态、可返回；
  * - 冷启动阻塞门（MainShell 内提前渲染，宿主为 MainActivity）：阻塞态，无底栏/抽屉、返回键无效、无跳过出口。
  *
  * 因此内容侧只要求「任意 Activity」，不能把人限定成 MainActivity。
  */
 object AppPermissionPage {
 
-    val spec = ScopePageSpec(
+    val spec = PageSpec(
         pageKey = "app_permission",
         prefsName = SettingsPrefs,
         packName = "",
@@ -86,7 +83,7 @@ private data class RootInfo(
  * 行级水平内缩由分组容器 [PrefGroup] 按外观线给，宿主（设置页列表 / 阻塞态整屏）都不再补，
  * 因此本页在两种宿主下排版一致。
  *
- * [activity] 是宿主 Activity（阻塞态为 MainActivity，设置页入口为 SecondaryActivity），
+ * [activity] 是宿主 Activity（阻塞态为 MainActivity，设置页入口为 PageActivity），
  * 取不到时只展示权限名称、不给任何授权入口 —— 因此解析要认「任意 Activity」而不是某一种宿主。
  */
 @SuppressLint("ReplaceWithLifecycleExtension")
@@ -99,6 +96,8 @@ fun AppPermissionContent(
     onExit: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    // 本页的偏好文件（SettingsPrefs）：分组体只用展示行，也要一个 state 承接行 API
+    val prefsState = remember { PrefState.of(context.applicationContext, SettingsPrefs) }
 
     // 授予状态快照：revision 自增即重算（从系统设置页返回、逐项申请回调后）
     var revision by remember { mutableIntStateOf(0) }
@@ -153,25 +152,26 @@ fun AppPermissionContent(
         val moduleStatus = stringResource(
             if (moduleActive) R.string.app_permission_module_active else R.string.app_permission_module_inactive
         )
-        PrefGroup(title = stringResource(R.string.app_permission_root_section)) {
+        PrefGroup(state = prefsState, title = stringResource(R.string.app_permission_root_section)) {
             // 行都带显式 key：缺省 key 是条目序号，条件行一插一删会让后面各行换 key、连带换掉行状态
             // 顺序固定：Root 状态 → Root 来源 → Xposed 状态 → 框架版本
-            item(key = "root_status") {
+            custom(key = "root_status") {
                 PrefRow(title = "${stringResource(R.string.app_permission_root_status)}: $rootStatus")
             }
             // 版本行始终在位：查询未就绪时只占位，避免整行忽隐忽现（起 shell 的查询可能要等一会儿）
-            item(key = "root_version") {
+            custom(key = "root_version") {
                 PrefRow(title = rootInfo?.rootVersion ?: "${stringResource(R.string.root_source)} —")
             }
-            item(key = "xposed_status") {
+            custom(key = "xposed_status") {
                 PrefRow(title = "${stringResource(R.string.app_permission_module_status)}: $moduleStatus")
             }
-            item(key = "framework_version") {
+            custom(key = "framework_version") {
                 PrefRow(title = rootInfo?.frameworkVersion ?: "${stringResource(R.string.framework_version)} —")
             }
         }
 
         PrefGroup(
+            state = prefsState,
             title = stringResource(
                 if (blocking) R.string.app_permission_blocked_title else R.string.app_permission
             ),
@@ -200,7 +200,7 @@ fun AppPermissionContent(
                     } else {
                         null
                     }
-                item {
+                custom(key = kind.name) {
                     PrefRow(
                         title = stringResource(kind.labelRes),
                         summary = stringResource(
@@ -218,18 +218,18 @@ fun AppPermissionContent(
                         } else {
                             {
                                 when {
-                                    granted -> ActionButton(
+                                    granted -> PrefTextButton(
                                         text = stringResource(R.string.app_permission_granted),
                                         enabled = false,
                                         onClick = {},
                                     )
 
-                                    onOpenSettings != null -> ActionButton(
+                                    onOpenSettings != null -> PrefTextButton(
                                         text = stringResource(R.string.app_permission_open_settings),
                                         onClick = onOpenSettings,
                                     )
 
-                                    else -> ActionButton(
+                                    else -> PrefTextButton(
                                         text = stringResource(R.string.app_permission_action_grant),
                                         onClick = onGrant ?: {},
                                     )
@@ -243,8 +243,8 @@ fun AppPermissionContent(
 
         if (blocking) {
             // 无跳过出口：阻塞态只提供逐项授权与退出应用
-            PrefGroup {
-                item {
+            PrefGroup(state = prefsState) {
+                custom(key = "exit") {
                     PrefRow(
                         title = stringResource(R.string.app_permission_exit),
                         onClick = onExit,
@@ -252,18 +252,6 @@ fun AppPermissionContent(
                 }
             }
         }
-    }
-}
-
-/**
- * 动作按钮：Material 线用 material3 `TextButton`，COUI 线用 [CouiTextButton]；
- * [enabled] = false 走禁用弱化样式（COUI 侧把文字降到 onSurfaceVariant 低透明度）。
- */
-@Composable
-private fun ActionButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    when (LocalUiMode.current) {
-        UiMode.Material -> TextButton(onClick = onClick, enabled = enabled) { Text(text) }
-        UiMode.Coui -> CouiTextButton(text = text, onClick = onClick, enabled = enabled)
     }
 }
 

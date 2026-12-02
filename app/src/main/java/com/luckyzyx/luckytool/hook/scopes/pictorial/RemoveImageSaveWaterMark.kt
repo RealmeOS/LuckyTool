@@ -9,11 +9,9 @@ import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.luckyzyx.luckytool.utils.DexkitUtils.checkDataList
-import org.lsposed.lsparanoid.Obfuscate
 import org.luckypray.dexkit.DexKitBridge
 import java.io.File
 
-@Obfuscate
 class RemoveImageSaveWaterMark(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
     override fun onHook() {
         //Search ImageSaveManager
@@ -37,11 +35,20 @@ class RemoveImageSaveWaterMark(val dexKitBridge: DexKitBridge) : YukiBaseHooker(
         }.apply {
             checkDataList("ImageSaveManager")
             single().name.toClass().resolve().apply {
-                firstMethod {
+                // getWaterMaskBitmap: 40.10.19.1 起在 isInfoCard 之后补了宽高两个参数，签名从 4 参变 6 参
+                val getWaterMaskBitmap = firstMethodOrNull {
+                    parameters(
+                        Boolean::class, VagueType, Bitmap::class, Boolean::class,
+                        VagueType, VagueType
+                    )
+                    returnType = Bitmap::class
+                } ?: firstMethod {
                     parameters(Boolean::class, VagueType, Bitmap::class, Boolean::class)
                     returnType = Bitmap::class
-                }.hook {
+                }
+                getWaterMaskBitmap.hook {
                     after {
+                        //用原图替换返回值，跳过水印合成
                         result = arg(2).get<Bitmap>() ?: return@after
                     }
                 }

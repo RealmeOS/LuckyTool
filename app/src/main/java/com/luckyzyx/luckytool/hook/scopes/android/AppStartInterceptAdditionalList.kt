@@ -9,9 +9,7 @@ import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.luckyzyx.luckytool.utils.ModulePrefs
-import org.lsposed.lsparanoid.Obfuscate
 
-@Obfuscate
 object AppStartInterceptAdditionalList : YukiBaseHooker() {
     private const val TAG = "AppStartInterceptAdditionalList"
     private const val PREF_KEY = "app_start_intercept_additional_list"

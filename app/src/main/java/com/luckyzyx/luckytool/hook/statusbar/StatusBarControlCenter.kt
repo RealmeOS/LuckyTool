@@ -1,6 +1,7 @@
 package com.luckyzyx.luckytool.hook.statusbar
 
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
+import com.luckyzyx.luckytool.hook.scopes.systemui.CenterNotificationCenterHeaderDateTime
 import com.luckyzyx.luckytool.hook.scopes.systemui.ControlCenterBackgroundTransParency
 import com.luckyzyx.luckytool.hook.scopes.systemui.ControlCenterClockStyle
 import com.luckyzyx.luckytool.hook.scopes.systemui.ControlCenterDateStyle
@@ -11,13 +12,9 @@ import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveControlCenterCarriers
 import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveControlCenterUserSwitcher
 import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveSeparateControlCenterButton
 import com.luckyzyx.luckytool.hook.scopes.systemui.RemoveStatusBarBottomNetworkWarn
-import com.luckyzyx.luckytool.utils.A16
 import com.luckyzyx.luckytool.utils.ModulePrefs
-import com.luckyzyx.luckytool.utils.SDK
 import com.luckyzyx.luckytool.utils.getOSVersionCode
-import org.lsposed.lsparanoid.Obfuscate
 
-@Obfuscate
 object StatusBarControlCenter : YukiBaseHooker() {
     override fun onHook() {
         val osCode = getOSVersionCode
@@ -28,6 +25,14 @@ object StatusBarControlCenter : YukiBaseHooker() {
         //控制中心日期样式
         loadHooker(ControlCenterDateStyle)
 
+        //分离式通知中心头部日期与时钟居中
+        if (preferences(ModulePrefs).getBoolean(
+                "center_notification_center_header_datetime", false
+            )
+        ) {
+            if (osCode >= 40) loadHooker(CenterNotificationCenterHeaderDateTime)
+        }
+
         //自定义通知两侧间距
         if (preferences(ModulePrefs).getBoolean("enable_notification_side_spacing", false)) {
             if (osCode >= 23) loadHooker(EnableNotificationSideSpacing)
@@ -36,8 +41,8 @@ object StatusBarControlCenter : YukiBaseHooker() {
         if (preferences(ModulePrefs).getBoolean("remove_control_center_user_switcher", false)) {
             if (osCode < 26) loadHooker(RemoveControlCenterUserSwitcher)
         }
-        //控制中心底部网络警告（Android 16 起宿主改由 QS 底栏的协程流程驱动，此功能只保留到 16 以下）
-        if (SDK < A16) loadHooker(RemoveStatusBarBottomNetworkWarn)
+        //控制中心底部网络警告
+        loadHooker(RemoveStatusBarBottomNetworkWarn)
 
         //通知背景透明度
 //        loadHooker(CustomNotificationBackgroundTransparency)

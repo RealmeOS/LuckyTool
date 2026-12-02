@@ -2,69 +2,48 @@ package com.luckyzyx.luckytool.ui.compose.special
 
 import android.util.ArraySet
 import androidx.collection.ArrayMap
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
-import com.itos.coui.slider.CouiSliderDefaults
-import com.itos.coui.slider.Slider as CouiSlider
-import com.itos.coui.switch.Switch as CouiSwitch
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
-import com.itos.coui.theme.CouiTheme
 import com.luckyzyx.luckytool.R
 import com.luckyzyx.luckytool.data.AppInfo
 import com.luckyzyx.luckytool.data.DarkModeInfo
-import com.luckyzyx.luckytool.ui.compose.components.AppSearchPlaceholder
-import com.luckyzyx.luckytool.ui.compose.components.pageInset
-import com.luckyzyx.luckytool.ui.compose.components.AppSearchBar
+import com.luckyzyx.luckytool.ui.compose.PageAction
+import com.luckyzyx.luckytool.ui.compose.PageSpec
+import com.luckyzyx.luckytool.ui.compose.components.AppListHead
+import com.luckyzyx.luckytool.ui.compose.components.AppListHeadSpec
+import com.luckyzyx.luckytool.ui.compose.components.AppListLoadingContainer
+import com.luckyzyx.luckytool.ui.compose.components.AppListRows
 import com.luckyzyx.luckytool.ui.compose.components.AppSlider
+import com.luckyzyx.luckytool.ui.compose.components.AppToggleRow
 import com.luckyzyx.luckytool.ui.compose.components.PrefGroup
-import com.luckyzyx.luckytool.ui.compose.components.PrefScopeBuilder
+import com.luckyzyx.luckytool.ui.compose.components.PrefPageBuilder
+import com.luckyzyx.luckytool.ui.compose.components.PrefRowValue
 import com.luckyzyx.luckytool.ui.compose.components.PrefSwitchRow
-import com.luckyzyx.luckytool.ui.compose.components.AppItem
-import com.luckyzyx.luckytool.ui.compose.components.material.MaterialItemContainer
-import com.luckyzyx.luckytool.ui.compose.components.AppListItem
-import com.luckyzyx.luckytool.ui.compose.components.material.MaterialSwitch
-import com.luckyzyx.luckytool.ui.compose.scopes.ScopePageAction
-import com.luckyzyx.luckytool.ui.compose.scopes.ScopePageSpec
-import com.luckyzyx.luckytool.ui.theme.DesignTokens
-import com.luckyzyx.luckytool.ui.theme.LocalUiMode
-import com.luckyzyx.luckytool.ui.theme.UiMode
+import com.luckyzyx.luckytool.ui.compose.components.ScrollAppListToTopOnChange
+import com.luckyzyx.luckytool.ui.compose.components.currentPrefStyle
+import com.luckyzyx.luckytool.ui.compose.components.pageInset
+import com.luckyzyx.luckytool.ui.compose.components.rememberAppListState
+import com.luckyzyx.luckytool.ui.compose.components.searchAppInfos
+import com.luckyzyx.luckytool.ui.compose.components.sortedAppInfos
 import com.luckyzyx.luckytool.utils.IntentUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.PackageUtils
@@ -76,18 +55,17 @@ import com.luckyzyx.luckytool.utils.safeOfNull
 import com.luckyzyx.luckytool.utils.sendPrefsKey
 import com.luckyzyx.luckytool.utils.sendPrefsValue
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /**
  * P4 特殊页：暗色模式应用列表。
- * 使用 ScopeScreen 的 fullContent 全屏自定义渲染 + onRefresh 下拉刷新。
+ * 使用 PageScreen 的 fullContent 全屏自定义渲染 + onRefresh 下拉刷新。
  *
  * 单文件承载：状态/加载/写值逻辑只有一份，列表容器由 [DarkModeContent] 渲染、单行由
  * [DarkModeAppRow] 渲染，两处统一使用 Material 组件。
  *
- * 「打开暗色模式设置」是对整页数据的一次性动作，声明为 [ScopePageAction] 由页面宿主渲染进顶栏
+ * 「打开暗色模式设置」是对整页数据的一次性动作，声明为 [PageAction] 由页面宿主渲染进顶栏
  * （不占页面正文的卡片）；「重启作用域」由 `restartEnabled` 提供。
  */
 object DarkModePage {
@@ -100,7 +78,7 @@ object DarkModePage {
 
     internal var refresh: (suspend () -> Unit)? = null
 
-    val spec = ScopePageSpec(
+    val spec = PageSpec(
         pageKey = "dark_mode",
         prefsName = ModulePrefs,
         packName = "",
@@ -111,7 +89,7 @@ object DarkModePage {
         onRefresh = { refresh?.invoke() },
         fullContent = { builder -> DarkModeContent(builder) },
         topActions = listOf(
-            ScopePageAction(
+            PageAction(
                 key = ACTION_OPEN,
                 labelRes = R.string.open,
                 icon = R.drawable.baseline_open_in_new_24,
@@ -122,29 +100,36 @@ object DarkModePage {
 }
 
 @Composable
-internal fun LazyItemScope.DarkModeContent(builder: PrefScopeBuilder) {
+internal fun LazyItemScope.DarkModeContent(builder: PrefPageBuilder) {
     val context = LocalContext.current
     val packageUtils = remember { PackageUtils(context.packageManager) }
-    val scope = rememberCoroutineScope()
+    val listState = rememberAppListState()
+    val appListScrollState = rememberLazyListState()
 
-    var isReverse by remember { mutableStateOf(false) }
-    var sortMode by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
 
     var allAppInfos by remember { mutableStateOf(ArrayList<AppInfo>()) }
-    var filterAppInfos by remember { mutableStateOf(ArrayList<AppInfo>()) }
     var allEnabledInfos by remember { mutableStateOf(ArrayMap<String, DarkModeInfo>()) }
 
-    val showSortSheet = remember { mutableStateOf(false) }
-
-    fun applyQuery(q: String): ArrayList<AppInfo> =
-        if (q.isBlank()) allAppInfos
-        else ArrayList(
-            allAppInfos.filter {
-                it.name.contains(q) || it.packageName.lowercase().contains(q)
-            }
+    // 可见列表由头部状态与启用集合派生：换排序、换方向、改搜索词都只重算这一份，
+    // 不重新枚举应用，也就不会闪一次加载罩、不会丢滚动进度
+    val visibleApps = remember(
+        allAppInfos,
+        allEnabledInfos,
+        listState.query,
+        listState.sortMode,
+        listState.reverse,
+    ) {
+        searchAppInfos(
+            sortedAppInfos(
+                allAppInfos,
+                allEnabledInfos.keys,
+                listState.sortMode,
+                listState.reverse,
+            ),
+            listState.query,
         )
+    }
 
     fun saveEnableList() {
         val data = allEnabledInfos.mapNotNull { (_, v) ->
@@ -176,7 +161,7 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefScopeBuilder) {
 
     suspend fun reload() {
         loading = true
-        query = ""
+        listState.query = ""
         withContext(Dispatchers.IO) {
             val enableData =
                 context.getStringSet(ModulePrefs, DarkModePage.SUPPORT_KEY, ArraySet())
@@ -191,38 +176,8 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefScopeBuilder) {
                     enabledInfos[info.packName] = info
                 }
             }
-            appInfos.apply {
-                when (sortMode) {
-                    0 -> sortBy { it.name }
-                    1 -> sortBy { it.packageName }
-                    2 -> sortBy { it.size }
-                    3 -> sortBy { it.installTime }
-                    4 -> sortBy { it.lastInstallTime }
-                    5 -> sortBy { it.target }
-                }
-                if (isReverse) reverse()
-            }
-            val sortDatas = ArrayList<AppInfo>()
-            enabledInfos.keys.forEach { k ->
-                val find = appInfos.find { it.packageName == k } ?: return@forEach
-                sortDatas.add(find)
-            }
-            sortDatas.apply {
-                when (sortMode) {
-                    0 -> sortBy { it.name }
-                    1 -> sortBy { it.packageName }
-                    2 -> sortBy { it.size }
-                    3 -> sortBy { it.installTime }
-                    4 -> sortBy { it.lastInstallTime }
-                    5 -> sortBy { it.target }
-                }
-                if (isReverse) reverse()
-            }
-            appInfos.removeAll(sortDatas.toSet())
-            appInfos.addAll(0, sortDatas)
             allEnabledInfos = enabledInfos
             allAppInfos = appInfos
-            filterAppInfos = appInfos
         }
         loading = false
     }
@@ -240,10 +195,10 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefScopeBuilder) {
         visible = loading,
         modifier = Modifier.fillParentMaxHeight(),
     ) {
-        Column(Modifier.fillParentMaxHeight()) {
+        Column(modifier = Modifier.fillParentMaxHeight()) {
             // 开关卡的水平内缩由 PrefGroup 按外观线统一给，与下方搜索框、列表保持同一左右边界
-            PrefGroup {
-                item {
+            PrefGroup(state = builder.state) {
+                custom {
                     PrefSwitchRow(
                         title = stringResource(R.string.enable_dark_mode_list),
                         checked = context.getBoolean(ModulePrefs, DarkModePage.ENABLE_KEY, false),
@@ -254,69 +209,41 @@ internal fun LazyItemScope.DarkModeContent(builder: PrefScopeBuilder) {
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Column(
-                modifier = Modifier.pageInset(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AppSearchBar(
-                    query = query,
-                    onQueryChange = { q ->
-                        query = q
-                        filterAppInfos = applyQuery(q)
-                    },
-                    placeholder = AppSearchPlaceholder,
-                    enabled = !loading,
-                    filterActive = showSortSheet.value,
-                    onFilterClick = { showSortSheet.value = true },
+            AppListHead(
+                state = listState,
+                // 开关是这一组的标题行：与搜索条只隔一档，分组间距留给下面列表
+                modifier = Modifier.pageInset().padding(top = AppListHeadSpec.CardToFieldGap),
+                enabled = !loading,
+            )
+            Spacer(Modifier.height(AppListHeadSpec.HeadToListGap))
+            ScrollAppListToTopOnChange(
+                appListScrollState,
+                listState.sortMode,
+                listState.reverse,
+                listState.query,
+            )
+            AppListRows(visibleApps, appListScrollState, Modifier.weight(1f)) { _, info ->
+                DarkModeAppRow(
+                    info = info,
+                    enabled = allEnabledInfos.containsKey(info.packageName),
+                    curType = allEnabledInfos[info.packageName]?.curType ?: 0,
+                    onToggle = { v -> setEnabled(info.packageName, v) },
+                    onTypeChange = { t -> setType(info.packageName, t) },
                 )
-            }
-            Spacer(Modifier.height(AppListContentGap))
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.ItemGap),
-            ) {
-                itemsIndexed(filterAppInfos, key = { _, info -> info.packageName }) { index, info ->
-                    AppItem(index = index, count = filterAppInfos.size) {
-                        DarkModeAppRow(
-                            info = info,
-                            enabled = allEnabledInfos.containsKey(info.packageName),
-                            curType = allEnabledInfos[info.packageName]?.curType ?: 0,
-                            onToggle = { v -> setEnabled(info.packageName, v) },
-                            onTypeChange = { t -> setType(info.packageName, t) },
-                        )
-                    }
-                }
             }
         }
     }
-
-    SortFilterSheet(
-        reverse = isReverse,
-        sortMode = sortMode,
-        sortLabels =
-            context.resources.getStringArray(R.array.sort_selector_chips).toList(),
-        onReverseChange = {
-            isReverse = !isReverse
-            scope.launch { reload() }
-        },
-        onSortChange = { mode ->
-            sortMode = mode
-            scope.launch { reload() }
-        },
-        filterContent = null,
-        visible = showSortSheet,
-    )
 }
 
 /**
- * 暗色模式应用行：图标 + 应用名 + 包名 + 只读开关，整行点击切换；启用后在本卡片内追加
- * 滑条（0..4 五档）与数值文本。
+ * 暗色模式应用行：本页的应用行叠加一层类型滑条。
  *
- * 两条线只差最外层的卡片载体与行内文字原语：COUI 线的卡片由调用点的 AppItem 分段卡片提供，
- * 这里只做纵向排布；Material 线由 MaterialItemContainer 绘制卡片。行内容只写一份，
- * 避免两处排版各自漂移。
+ * 图标 + 应用名 + 包名 + 只读开关这一行直接复用列表页的 [AppToggleRow]（整行点击、触感、两行截断都在那里），
+ * 只在启用后于同一张卡片内追加滑条（0..4 五档）与数值。
+ *
+ * 滑条走 [AppSlider] 分派，两条线共用一份排版；卡片载体交给样式位的 Container：
+ * COUI 线的卡片底色由 [AppListRows] 分出的分段卡片提供，Container 只做纵向排布；material 线的
+ * 分段卡片只提供形状，追加的滑条行要靠 Container 补一块卡片底色。
  */
 @Composable
 internal fun DarkModeAppRow(
@@ -326,80 +253,22 @@ internal fun DarkModeAppRow(
     onToggle: (Boolean) -> Unit,
     onTypeChange: (Int) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val coui = LocalUiMode.current == UiMode.Coui
+    // 滑条是受控语义：手势期间的值只留在行内，松手才把类型写回
+    var sliderValue by remember(info) { mutableFloatStateOf(curType.toFloat()) }
+    // material 线的滑条状态由行持有；COUI 线的分派在 AppSlider 里读取同一个状态
+    val sliderState = rememberSliderState(
+        value = curType.toFloat(),
+        steps = 3,
+        trackRange = 0f..4f,
+    )
+    // 列表复用行时把滑条与页内值同步到当前应用的类型
+    LaunchedEffect(info.packageName, curType) {
+        sliderValue = curType.toFloat()
+        sliderState.value = curType.toFloat()
+    }
     val body: @Composable () -> Unit = {
         Column {
-            AppListItem(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    onToggle(!enabled)
-                },
-                interactionSource = interactionSource,
-                headlineContent = {
-                    if (coui) {
-                        CouiText(
-                            text = info.name,
-                            kind = CouiTextKind.ItemTitle,
-                            color = CouiTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Text(
-                            info.name,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                supportingContent = {
-                    if (coui) {
-                        CouiText(
-                            text = info.packageName,
-                            kind = CouiTextKind.ItemSummary,
-                            color = CouiTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Text(
-                            info.packageName,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                leadingContent = {
-                    info.icon?.let { d ->
-                        Image(
-                            remember(info) { d.toBitmap().asImageBitmap() },
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(48.dp),
-                        )
-                    }
-                },
-                trailingContent = {
-                    // 两条线都只显示状态、不接手势：点击与触感由整行统一处理
-                    if (coui) {
-                        CouiSwitch(
-                            checked = enabled,
-                            onCheckedChange = null,
-                            enabled = true,
-                            interactionSource = interactionSource,
-                            dark = CouiTheme.isDark,
-                        )
-                    } else {
-                        MaterialSwitch(
-                            checked = enabled,
-                            onCheckedChange = null,
-                            interactionSource = interactionSource,
-                        )
-                    }
-                },
-            )
+            AppToggleRow(info = info, enabled = enabled, onToggle = onToggle)
             if (enabled) {
                 Row(
                     Modifier
@@ -407,66 +276,21 @@ internal fun DarkModeAppRow(
                         .pageInset().padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    when (LocalUiMode.current) {
-                        UiMode.Material -> {
-                            var sliderValue by remember(info) { mutableFloatStateOf(curType.toFloat()) }
-                            // material3 的 SliderState 是非受控语义，值必须由调用方写回
-                            val sliderState = rememberSliderState(
-                                value = curType.toFloat(),
-                                steps = 3,
-                                trackRange = 0f..4f,
-                            )
-                            // 列表复用行时把滑条同步到当前应用的类型
-                            LaunchedEffect(info.packageName) {
-                                sliderState.value = curType.toFloat()
-                            }
-                            AppSlider(
-                                state = sliderState,
-                                valueRange = 0f..4f,
-                                steps = 3,
-                                onValueChange = {
-                                    sliderValue = it
-                                    sliderState.value = it
-                                },
-                                modifier = Modifier.weight(1f),
-                                onValueChangeFinished = { onTypeChange(sliderValue.toInt()) },
-                            )
-                            Text(
-                                curType.toString(),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-
-                        UiMode.Coui -> {
-                            // COUI 滑条是值式受控：手势期间的值只留在页内，松手才把类型写回
-                            var sliderValue by remember(info) { mutableFloatStateOf(curType.toFloat()) }
-                            LaunchedEffect(info.packageName) { sliderValue = curType.toFloat() }
-                            val dark = CouiTheme.isDark
-                            CouiSlider(
-                                modifier = Modifier.weight(1f),
-                                value = sliderValue,
-                                onValueChange = { sliderValue = it },
-                                valueRange = 0f..4f,
-                                steps = 3,
-                                enabled = true,
-                                colors = CouiSliderDefaults.colors(CouiTheme.colorScheme.accent, dark, true),
-                                dark = dark,
-                                onValueChangeFinished = { onTypeChange(sliderValue.toInt()) },
-                            )
-                            CouiText(
-                                text = curType.toString(),
-                                kind = CouiTextKind.ItemValue,
-                                color = CouiTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
+                    AppSlider(
+                        state = sliderState,
+                        valueRange = 0f..4f,
+                        steps = 3,
+                        onValueChange = { value ->
+                            sliderValue = value
+                            sliderState.value = value
+                        },
+                        modifier = Modifier.weight(1f),
+                        onValueChangeFinished = { onTypeChange(sliderValue.toInt()) },
+                    )
+                    PrefRowValue(curType.toString())
                 }
             }
         }
     }
-    if (coui) {
-        Column(modifier = Modifier.fillMaxWidth()) { body() }
-    } else {
-        MaterialItemContainer { body() }
-    }
+    currentPrefStyle().Container(modifier = Modifier) { body() }
 }

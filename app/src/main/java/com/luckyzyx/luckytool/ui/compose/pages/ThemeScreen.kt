@@ -23,26 +23,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -60,20 +53,17 @@ import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.DesignServices
+import androidx.compose.material.icons.rounded.Flare
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.Swipe
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,9 +77,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -101,38 +88,30 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.R as LucideR
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.luckyzyx.luckytool.R
-import com.luckyzyx.luckytool.ui.compose.components.ChromeInsets
-import com.luckyzyx.luckytool.ui.compose.components.pageInset
-import com.luckyzyx.luckytool.ui.compose.components.coui.CouiPageScaffold
-import com.luckyzyx.luckytool.ui.compose.components.material.MaterialScaffold
-import com.luckyzyx.luckytool.ui.compose.components.material.MaterialToggleButton
-import com.luckyzyx.luckytool.ui.compose.components.AppGroup
-import com.luckyzyx.luckytool.ui.compose.components.AppDropdownItem
-import com.luckyzyx.luckytool.ui.compose.components.AppSwitchItem
 import com.luckyzyx.luckytool.ui.compose.components.AppCard
 import com.luckyzyx.luckytool.ui.compose.components.AppSlider
-import com.luckyzyx.luckytool.ui.compose.components.material.MaterialTopBarBackButton
-import com.luckyzyx.luckytool.ui.compose.components.material.materialTopAppBarColors
-import com.luckyzyx.luckytool.ui.compose.MainTab
+import com.luckyzyx.luckytool.ui.compose.components.LocalPageTopInset
+import com.luckyzyx.luckytool.ui.compose.components.PageScaffold
+import com.luckyzyx.luckytool.ui.compose.components.PageScreen
+import com.luckyzyx.luckytool.ui.compose.components.PrefIcon
+import com.luckyzyx.luckytool.ui.compose.components.PrefNote
+import com.luckyzyx.luckytool.ui.compose.components.PrefPageBuilder
+import com.luckyzyx.luckytool.ui.compose.components.PrefRowTitle
+import com.luckyzyx.luckytool.ui.compose.components.material.LocalShellBottomInset
+import com.luckyzyx.luckytool.ui.compose.components.material.MaterialToggleButton
+import com.luckyzyx.luckytool.ui.compose.components.pageInset
+import com.luckyzyx.luckytool.ui.compose.isRenderEffectSupported
 import com.luckyzyx.luckytool.ui.shell.FloatingBottomBarStyle
 import com.luckyzyx.luckytool.ui.shell.PageScaleMax
 import com.luckyzyx.luckytool.ui.shell.PageScaleMin
 import com.luckyzyx.luckytool.ui.shell.ShellSettingsController
 import com.luckyzyx.luckytool.ui.theme.AppSettings
 import com.luckyzyx.luckytool.ui.theme.ColorMode
-import com.luckyzyx.luckytool.ui.compose.isRenderEffectSupported
-import com.luckyzyx.luckytool.ui.theme.LocalAppColorScheme
 import com.luckyzyx.luckytool.ui.theme.LocalUiMode
 import com.luckyzyx.luckytool.ui.theme.ThemeController
 import com.luckyzyx.luckytool.ui.theme.ThemePrefs
@@ -142,6 +121,7 @@ import com.luckyzyx.luckytool.ui.theme.rememberAppColorScheme
 import com.luckyzyx.luckytool.ui.theme.rememberSeedColor
 import com.luckyzyx.luckytool.ui.theme.resolveDarkTheme
 import com.luckyzyx.luckytool.utils.PredictiveBackUtils
+import com.luckyzyx.luckytool.utils.PrefState
 import com.luckyzyx.luckytool.utils.SettingsPrefs
 import com.luckyzyx.luckytool.utils.ThemeUtils
 import com.luckyzyx.luckytool.utils.getBoolean
@@ -155,19 +135,89 @@ import com.luckyzyx.luckytool.utils.putString
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import kotlin.math.roundToInt
+import com.composables.icons.lucide.R as LucideR
+import com.itos.coui.text.Text as CouiText
 
 /**
  * 主题与配色页入口。
  *
  * COUI 与 Material 两种外观共用本页：配色、取色、外壳手势与悬浮底栏都在这里配置。
  * 状态在两条线之外只建一份，外观切换时页内读数与滑条中间态都不回退。
+ *
+ * 页面组成：主题预览卡片 → 主题色选择（跟随系统 + 15 预设）→ 主题模式按钮组
+ * → 调色风格 / 色彩规格下拉 → 动态取色开关 →（COUI 线）跟随 Material 配色开关 → 预测性返回手势。
+ *
+ * 两条外观线共用同一份列表与偏好；COUI 线额外显示「跟随 Material 配色」开关
+ * （coui_dynamic_color，默认关，用 COUI 预设配色），并隐藏本线无意义的悬浮底栏项。
+ *
+ * 骨架与其余页面一致：外壳用 [PageScaffold]，列表与行交给 [PageScreen]，行声明走 DSL；
+ * 只有预览卡、取色横滑、模式选择与缩放滑条用 [PrefPageBuilder.custom] 的 `raw = true` 原样排版。
+ *
+ * 偏好键沿用 LuckyTool 既有约定（SettingsPrefs）：
+ * dark_theme（0 跟随系统 / 1 深色 / 2 浅色 / 3 深色 AMOLED）、key_color、
+ * palette_style、color_spec、use_dynamic_color、coui_dynamic_color 与
+ * coui_contour_glow（COUI 线专用）、
+ * enable_predictive_back、enable_swipe_dismiss。
+ * 写入后通过 [ThemePrefs.notifyChanged] 让应用主题即时重算，无需 recreate。
  */
 @Composable
 fun ThemeScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     val state = rememberThemeScreenState()
-    when (LocalUiMode.current) {
-        UiMode.Material -> ThemeScreenMaterial(state = state, onBack = onBack)
-        UiMode.Coui -> ThemeScreenCoui(state = state, onBack = onBack)
+    val isCouiLine = LocalUiMode.current == UiMode.Coui
+    val isDark = state.colorMode.resolveDarkTheme()
+    // 行文案在这里一次取好：DSL 的行 lambda 不是 composable，stringResource 不能在里面读
+    val text = themeScreenText()
+    val appSettings = AppSettings(
+        colorMode = state.colorMode,
+        keyColor = state.keyColor,
+        paletteStyle = state.paletteStyle,
+        colorSpec = state.colorSpec,
+        dynamicColor = state.dynamicColor,
+        couiDynamicColor = state.couiDynamicColor,
+        couiContourGlow = state.couiContourGlow,
+    )
+    // 本页偏好文件（SettingsPrefs）：行由 DSL 统一读写，页面只声明行与页面级状态
+    val prefsState = remember { PrefState.of(context.applicationContext, SettingsPrefs) }
+
+    PageScaffold(
+        title = stringResource(R.string.settings_theme),
+        onBack = onBack,
+        // 主题页不是导航页：顶栏保持收起样式，两条线都不挂折叠滚动连接
+        collapseEnabled = false,
+    ) { padding ->
+        val layoutDirection = LocalLayoutDirection.current
+        // 外壳没含的底部系统栏高度经 [LocalShellBottomInset] 交给 PageScreen，末尾留白与其余页面
+        // 同一口径（PageScreen 收 8dp + 该值）：本页原来的 16dp + 未含系统栏高度因此保持不变
+        val systemBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+            WindowInsets.captionBar.asPaddingValues().calculateBottomPadding()
+        val leftoverBottom = 8.dp + (systemBarBottom - padding.calculateBottomPadding())
+            .coerceAtLeast(0.dp)
+        CompositionLocalProvider(
+            LocalPageTopInset provides padding.calculateTopPadding(),
+            LocalShellBottomInset provides leftoverBottom,
+        ) {
+            PageScreen(
+                state = prefsState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(padding)
+                    .padding(
+                        start = padding.calculateStartPadding(layoutDirection),
+                        end = padding.calculateEndPadding(layoutDirection),
+                        bottom = padding.calculateBottomPadding(),
+                    ),
+            ) {
+                themeScreenRows(
+                    state = state,
+                    text = text,
+                    isCouiLine = isCouiLine,
+                    isDark = isDark,
+                    appSettings = appSettings,
+                    context = context,
+                )
+            }
+        }
     }
 }
 
@@ -214,6 +264,15 @@ private class ThemeScreenState(context: Context) {
             SettingsPrefs,
             ThemeController.KEY_COUI_DYNAMIC_COLOR,
             false
+        )
+    )
+
+    /** COUI 线轮廓光（组件表面描边与内光晕）；默认开，与 COUI 默认观感一致 */
+    var couiContourGlow by mutableStateOf(
+        context.getBoolean(
+            SettingsPrefs,
+            ThemeController.KEY_COUI_CONTOUR_GLOW,
+            true
         )
     )
 
@@ -274,434 +333,337 @@ private fun rememberThemeScreenState(): ThemeScreenState {
 }
 
 /**
- * 主题与配色页的 Material 实现。
+ * 主题页行的静态文案。
  *
- * 页面组成：
- * 主题预览卡片 → 主题色选择（跟随系统 + 15 预设）→ 主题模式分段按钮
- * → 调色风格 / 色彩规格下拉 → 动态取色开关 →（COUI 线）跟随 Material 配色开关 → 预测性返回手势。
- *
- * 两条外观线共用同一份列表与偏好；COUI 线额外显示「跟随 Material 配色」开关
- * （coui_dynamic_color，默认关，用 COUI 预设配色），并隐藏本线无意义的悬浮底栏项。
- *
- * 偏好键沿用 LuckyTool 既有约定（SettingsPrefs）：
- * dark_theme（0 跟随系统 / 1 深色 / 2 浅色 / 3 深色 AMOLED）、key_color、
- * palette_style、color_spec、use_dynamic_color、coui_dynamic_color（COUI 线专用）、
- * enable_predictive_back、enable_swipe_dismiss。
- * 写入后通过 [ThemePrefs.notifyChanged] 让应用主题即时重算，无需 recreate。
+ * DSL 的行 lambda 不是 composable，[stringResource] 不能在里面读，所以文案在 [themeScreenText] 里
+ * 一次取好，再按字段传给各个行。
  */
+private class ThemeScreenText(
+    val paletteStyle: String,
+    val colorSpec: String,
+    val couiFollowMaterial: String,
+    val couiFollowMaterialSummary: String,
+    val couiContourGlow: String,
+    val couiContourGlowSummary: String,
+    val useDynamicColor: String,
+    val useDynamicColorSummary: String,
+    val enableBlur: String,
+    val enableBlurSummary: String,
+    val floatingBottomBar: String,
+    val floatingBottomBarSummary: String,
+    val floatingBottomBarStyle: String,
+    val floatingStyleClassic: String,
+    val floatingStyleLiquidGlass: String,
+    val categoryBadgeColors: String,
+    val categoryBadgeColorsSummary: String,
+    val predictiveBack: String,
+    val predictiveBackSummary: String,
+    val pageScale: String,
+    val pageScaleSummary: String,
+)
+
 @Composable
-private fun ThemeScreenMaterial(state: ThemeScreenState, onBack: () -> Unit) {
-    val topBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
-    MaterialScaffold(
-        topBar = {
-            LargeFlexibleTopAppBar(
-                // 主题页不是导航页：顶栏保持收起样式，测量后压到折叠位置
-                modifier = Modifier.onSizeChanged {
-                    val limit = topBarState.heightOffsetLimit
-                    if (limit.isFinite() && limit != -Float.MAX_VALUE) {
-                        topBarState.heightOffset = limit
-                    }
-                },
-                navigationIcon = { MaterialTopBarBackButton(onClick = onBack) },
-                title = { Text(stringResource(R.string.settings_theme)) },
-                colors = materialTopAppBarColors(),
-                scrollBehavior = scrollBehavior,
-                windowInsets = ChromeInsets.only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                ),
-            )
-        },
-        contentWindowInsets = ChromeInsets.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-        ),
-    ) { paddingValues ->
-        val navBars = WindowInsets.navigationBars.asPaddingValues()
-        val captionBar = WindowInsets.captionBar.asPaddingValues()
-        val layoutDirection = LocalLayoutDirection.current
-        ThemeScreenList(
-            state = state,
-            modifier = Modifier
-                .fillMaxSize()
-                .consumeWindowInsets(paddingValues)
-                .padding(
-                    start = paddingValues.calculateStartPadding(layoutDirection),
-                    end = paddingValues.calculateEndPadding(layoutDirection),
-                    bottom = paddingValues.calculateBottomPadding(),
-                ),
-            topInset = paddingValues.calculateTopPadding(),
-            bottomSpace = 16.dp +
-                navBars.calculateBottomPadding() +
-                captionBar.calculateBottomPadding(),
-        )
-    }
-}
+private fun themeScreenText(): ThemeScreenText = ThemeScreenText(
+    paletteStyle = stringResource(R.string.palette_style_title),
+    colorSpec = stringResource(R.string.color_spec_title),
+    couiFollowMaterial = stringResource(R.string.coui_follow_material_color),
+    couiFollowMaterialSummary = stringResource(R.string.coui_follow_material_color_summary),
+    couiContourGlow = stringResource(R.string.coui_contour_glow),
+    couiContourGlowSummary = stringResource(R.string.coui_contour_glow_summary),
+    useDynamicColor = stringResource(R.string.use_dynamic_color),
+    useDynamicColorSummary = stringResource(R.string.use_dynamic_color_summary),
+    enableBlur = stringResource(R.string.settings_enable_blur),
+    enableBlurSummary = stringResource(R.string.settings_enable_blur_summary),
+    floatingBottomBar = stringResource(R.string.settings_floating_bottom_bar),
+    floatingBottomBarSummary = stringResource(R.string.settings_floating_bottom_bar_summary),
+    floatingBottomBarStyle = stringResource(R.string.settings_floating_bottom_bar_style),
+    floatingStyleClassic = stringResource(R.string.settings_floating_style_classic),
+    floatingStyleLiquidGlass = stringResource(R.string.settings_floating_style_liquid_glass),
+    categoryBadgeColors = stringResource(R.string.settings_category_badge_colors),
+    categoryBadgeColorsSummary = stringResource(R.string.settings_category_badge_colors_summary),
+    predictiveBack = stringResource(R.string.settings_enable_predictive_back),
+    predictiveBackSummary = stringResource(R.string.settings_enable_predictive_back_summary),
+    pageScale = stringResource(R.string.settings_page_scale),
+    pageScaleSummary = stringResource(R.string.settings_page_scale_summary),
+)
 
 /**
- * 主题与配色页的 COUI 实现。
+ * 主题页正文：两条外观线共用一份行声明，行写法与其他页面一致（DSL 的 switch / list）。
  *
- * 顶栏保持收起样式：非导航页不允许折叠展开，折叠连接不再挂到正文外层，
- * 正文内边距固定为收起后的顶栏高度。
+ * 预览卡、取色横滑、模式选择与缩放滑条在 DSL 里没有对应行，用 [PrefPageBuilder.custom] 的
+ * `raw = true` 原样排版：不套卡片、不参与分组，位置由这里的声明顺序决定。
  */
-@Composable
-private fun ThemeScreenCoui(state: ThemeScreenState, onBack: () -> Unit) {
-    val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    CouiPageScaffold(
-        title = stringResource(R.string.settings_theme),
-        scrollBehavior = behavior,
-        collapseEnabled = false,
-        onBack = onBack,
-    ) { paddingValues ->
-        val layoutDirection = LocalLayoutDirection.current
-        ThemeScreenList(
-            state = state,
-            modifier = Modifier
-                .fillMaxSize()
-                .consumeWindowInsets(paddingValues)
-                .padding(
-                    start = paddingValues.calculateStartPadding(layoutDirection),
-                    end = paddingValues.calculateEndPadding(layoutDirection),
-                    bottom = paddingValues.calculateBottomPadding(),
-                ),
-            topInset = paddingValues.calculateTopPadding(),
-            // 外壳的系统栏内边距已含在 paddingValues 里，末尾只留视觉留白
-            bottomSpace = 16.dp,
-        )
-    }
-}
-
-/**
- * 主题页正文：两条外观线的外壳不同，列表内容与状态共用这一份。
- *
- * @param modifier 已带上外壳水平/底部内边距（Material 线还带折叠滚动连接）的列表修饰符；
- *   顶栏高度单独经 [topInset] 放进 contentPadding
- * @param topInset 顶栏高度：作为列表 contentPadding 的 top，让滚动中的行能进入顶栏下方
- * @param bottomSpace 列表末尾留白；外壳已消费的底部内边距不要在列表里重复叠加
- */
-@Composable
-private fun ThemeScreenList(
+private fun PrefPageBuilder.themeScreenRows(
     state: ThemeScreenState,
-    modifier: Modifier,
-    topInset: Dp,
-    bottomSpace: Dp,
+    text: ThemeScreenText,
+    isCouiLine: Boolean,
+    isDark: Boolean,
+    appSettings: AppSettings,
+    context: Context,
 ) {
-    val context = LocalContext.current
-    val isDark = state.colorMode.resolveDarkTheme()
-    // LazyColumn 的 item 作用域在 lambda 里，外观线的读取在这里取好再传进去。
-    val isCouiLine = LocalUiMode.current == UiMode.Coui
-    // COUI 线的块间留白由库的 Group 自带（无标题组 16dp），列表不再叠加；
-    // 非分组项（取色行、模式选择、缩放卡）在这里补同档间距，Material 线仍靠列表的 13dp。
-    val couiBlockGap = if (isCouiLine) CouiPageDefaults.groupSpacing else 0.dp
-    val appSettings = AppSettings(
-        colorMode = state.colorMode,
-        keyColor = state.keyColor,
-        paletteStyle = state.paletteStyle,
-        colorSpec = state.colorSpec,
-        dynamicColor = state.dynamicColor,
-        couiDynamicColor = state.couiDynamicColor,
-    )
+    custom(raw = true) {
+        ThemePreviewCard(
+            appSettings = appSettings,
+            isDark = isDark,
+        )
+    }
 
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(
-            top = topInset,
-            bottom = bottomSpace,
-        ),
-        verticalArrangement = if (isCouiLine) Arrangement.Top else Arrangement.spacedBy(13.dp),
-    ) {
-        item {
-            ThemePreviewCard(
-                appSettings = appSettings,
-                isDark = isDark,
-            )
-        }
-
-        // 首个按钮是「跟随壁纸取色」，其余为固定主题色；COUI 未开启「跟随 Material 配色」时整行隐藏。
-        item {
-            AnimatedVisibility(
-                visible = !isCouiLine || state.couiDynamicColor,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-                modifier = Modifier.padding(top = couiBlockGap),
+    // 首个按钮是「跟随壁纸取色」，其余为固定主题色；COUI 未开启「跟随 Material 配色」时整行隐藏。
+    custom(raw = true) {
+        AnimatedVisibility(
+            visible = !isCouiLine || state.couiDynamicColor,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    item {
-                        ColorButtonMaterial(
-                            color = Color.Unspecified,
-                            isSelected = state.dynamicColor,
-                            appSettings = appSettings,
-                            isDark = isDark,
-                            onClick = {
-                                state.keyColor = 0
-                                context.putInt(SettingsPrefs, "key_color", 0)
-                                state.dynamicColor = true
-                                context.putBoolean(SettingsPrefs, "use_dynamic_color", true)
-                                ThemePrefs.notifyChanged()
-                            },
-                        )
-                    }
-                    items(keyColorOptions) { color ->
-                        ColorButtonMaterial(
-                            color = Color(color),
-                            isSelected = !state.dynamicColor && state.keyColor == color,
-                            appSettings = appSettings,
-                            isDark = isDark,
-                            onClick = {
-                                state.keyColor = color
-                                context.putInt(SettingsPrefs, "key_color", color)
-                                state.dynamicColor = false
-                                context.putBoolean(SettingsPrefs, "use_dynamic_color", false)
-                                ThemePrefs.notifyChanged()
-                            },
-                        )
-                    }
+                item {
+                    ColorButtonMaterial(
+                        color = Color.Unspecified,
+                        isSelected = state.dynamicColor,
+                        appSettings = appSettings,
+                        isDark = isDark,
+                        onClick = {
+                            state.keyColor = 0
+                            context.putInt(SettingsPrefs, "key_color", 0)
+                            state.dynamicColor = true
+                            context.putBoolean(SettingsPrefs, "use_dynamic_color", true)
+                            ThemePrefs.notifyChanged()
+                        },
+                    )
+                }
+                items(keyColorOptions) { color ->
+                    ColorButtonMaterial(
+                        color = Color(color),
+                        isSelected = !state.dynamicColor && state.keyColor == color,
+                        appSettings = appSettings,
+                        isDark = isDark,
+                        onClick = {
+                            state.keyColor = color
+                            context.putInt(SettingsPrefs, "key_color", color)
+                            state.dynamicColor = false
+                            context.putBoolean(SettingsPrefs, "use_dynamic_color", false)
+                            ThemePrefs.notifyChanged()
+                        },
+                    )
                 }
             }
         }
+    }
 
-        item {
-            Box(modifier = Modifier.padding(top = couiBlockGap)) { ThemeModeSelector(state = state) }
-        }
+    custom(raw = true) { ThemeModeSelector(state = state) }
 
-        // 调色风格 / 色彩规格两条外观线共用；COUI 未开启「跟随 Material 配色」时整组隐藏。
-        item {
-            AnimatedVisibility(
-                visible = !isCouiLine || state.couiDynamicColor,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                AppGroup(
-                    content = listOf(
-                        {
-                            val styles = PaletteStyle.entries
-                            AppDropdownItem(
-                                icon = Icons.Rounded.Style,
-                                painter = painterResource(LucideR.drawable.lucide_ic_paintbrush),
-                                title = stringResource(R.string.palette_style_title),
-                                items = styles.map { it.name },
-                                selectedIndex = styles.indexOf(state.paletteStyle),
-                                onItemSelected = { index ->
-                                    state.paletteStyle = styles[index]
-                                    context.putString(
-                                        SettingsPrefs,
-                                        KeyPaletteStyle,
-                                        styles[index].name
-                                    )
-                                    ThemePrefs.notifyChanged()
-                                },
-                            )
-                        },
-                        {
-                            val specs = ColorSpec.SpecVersion.entries
-                            AppDropdownItem(
-                                icon = Icons.Rounded.DesignServices,
-                                painter = painterResource(LucideR.drawable.lucide_ic_pencil_ruler),
-                                title = stringResource(R.string.color_spec_title),
-                                items = specs.map { it.name },
-                                selectedIndex = specs.indexOf(state.colorSpec).coerceAtLeast(0),
-                                onItemSelected = { index ->
-                                    state.colorSpec = specs[index]
-                                    context.putString(
-                                        SettingsPrefs,
-                                        KeyColorSpec,
-                                        specs[index].name
-                                    )
-                                    ThemePrefs.notifyChanged()
-                                },
-                            )
-                        },
-                    ),
-                )
-            }
-        }
-
-        // 动态取色依赖 API 31（Monet）；COUI 线的「跟随 Material 配色」开关不依赖取色能力，API 31 以下也要出现。
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || isCouiLine) {
-            item {
-                AppGroup(
-                    content = buildList<@Composable () -> Unit> {
-                        // COUI 线单独决定用预设配色还是跟随 Material 的取色设置；放在动态取色上方
-                        if (isCouiLine) add {
-                            AppSwitchItem(
-                                icon = Icons.Rounded.Colorize,
-                                painter = painterResource(LucideR.drawable.lucide_ic_pipette),
-                                title = stringResource(R.string.coui_follow_material_color),
-                                summary = stringResource(R.string.coui_follow_material_color_summary),
-                                checked = state.couiDynamicColor,
-                                onCheckedChange = {
-                                    state.couiDynamicColor = it
-                                    context.putBoolean(
-                                        SettingsPrefs,
-                                        ThemeController.KEY_COUI_DYNAMIC_COLOR,
-                                        it,
-                                    )
-                                    ThemePrefs.notifyChanged()
-                                },
-                            )
-                        }
-                        // COUI 未开启「跟随 Material 配色」时隐藏动态取色；API 31 以下同样不出现
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add {
-                            AnimatedVisibility(
-                                visible = !isCouiLine || state.couiDynamicColor,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically(),
-                            ) {
-                                AppSwitchItem(
-                                    icon = Icons.Rounded.Style,
-                                    painter = painterResource(LucideR.drawable.lucide_ic_paintbrush),
-                                    title = stringResource(R.string.use_dynamic_color),
-                                    summary = stringResource(R.string.use_dynamic_color_summary),
-                                    checked = state.dynamicColor,
-                                    onCheckedChange = {
-                                        state.dynamicColor = it
-                                        context.putBoolean(SettingsPrefs, "use_dynamic_color", it)
-                                        // 开启动态取色时把自定义主题色归零，保证"跟随系统"色板与开关状态一致
-                                        if (it) {
-                                            state.keyColor = 0
-                                            context.putInt(SettingsPrefs, "key_color", 0)
-                                        }
-                                        ThemePrefs.notifyChanged()
-                                    },
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-        }
-
-        // 分类页图标配色 + 应用内手势；系统不支持预测性返回时，另外两项仍可配置。
-        item {
-            AppGroup(
-                content = buildList<@Composable () -> Unit> {
-                    // 模糊开关只对 Material 线生效：低于 API 31 没有 RenderEffect，
-                    // COUI 底栏的玻璃质感由自身渲染器提供，两种情况都不出现
-                    if (isRenderEffectSupported() && !isCouiLine) add {
-                        AppSwitchItem(
-                            icon = Icons.Rounded.BlurOn,
-                            title = stringResource(R.string.settings_enable_blur),
-                            summary = stringResource(R.string.settings_enable_blur_summary),
-                            checked = state.enableBlur,
-                            onCheckedChange = {
-                                state.enableBlur = it
-                                context.putBoolean(SettingsPrefs, KeyEnableBlur, it)
-                                ThemePrefs.notifyChanged()
-                            },
-                        )
-                    }
-                    // COUI 底栏本身就是浮起胶囊，悬浮底栏开关只对 Material 线有意义
-                    if (!isCouiLine) add {
-                        AppSwitchItem(
-                            icon = Icons.Rounded.CallToAction,
-                            title = stringResource(R.string.settings_floating_bottom_bar),
-                            summary = stringResource(R.string.settings_floating_bottom_bar_summary),
-                            checked = state.enableFloatingBottomBar,
-                            onCheckedChange = {
-                                state.enableFloatingBottomBar = it
-                                context.putBoolean(SettingsPrefs, KeyEnableFloatingBottomBar, it)
-                                ThemePrefs.notifyChanged()
-                            },
-                        )
-                    }
-                    // 悬浮形态只在开启悬浮底栏时才有意义
-                    if (!isCouiLine && state.enableFloatingBottomBar) {
-                        add {
-                            AppDropdownItem(
-                                icon = Icons.Rounded.Style,
-                                title = stringResource(R.string.settings_floating_bottom_bar_style),
-                                items = listOf(
-                                    stringResource(R.string.settings_floating_style_classic),
-                                    stringResource(R.string.settings_floating_style_ios),
-                                ),
-                                selectedIndex = state.floatingBottomBarStyle.ordinal,
-                                onItemSelected = { index ->
-                                    val style = FloatingBottomBarStyle.entries[index]
-                                    state.floatingBottomBarStyle = style
-                                    context.putString(
-                                        SettingsPrefs,
-                                        ShellSettingsController.KEY_FLOATING_BOTTOM_BAR_STYLE,
-                                        style.value,
-                                    )
-                                    ThemePrefs.notifyChanged()
-                                },
-                            )
-                        }
-                    }
-                    add {
-                        AppSwitchItem(
-                            icon = Icons.Rounded.Palette,
-                            painter = painterResource(LucideR.drawable.lucide_ic_palette),
-                            title = stringResource(R.string.settings_category_badge_colors),
-                            summary = stringResource(R.string.settings_category_badge_colors_summary),
-                            checked = state.categoryBadgeColors,
-                            onCheckedChange = {
-                                state.categoryBadgeColors = it
-                                context.putBoolean(
-                                    SettingsPrefs,
-                                    ShellSettingsController.KEY_CATEGORY_BADGE_COLORS,
-                                    it
-                                )
-                                ThemePrefs.notifyChanged()
-                            },
-                        )
-                    }
-                    if (PredictiveBackUtils.isSupported()) {
-                        add {
-                            AppSwitchItem(
-                                icon = Icons.AutoMirrored.Rounded.MenuOpen,
-                                painter = painterResource(LucideR.drawable.lucide_ic_panel_left_open),
-                                title = stringResource(R.string.settings_enable_predictive_back),
-                                summary = stringResource(R.string.settings_enable_predictive_back_summary),
-                                checked = state.predictiveBack,
-                                onCheckedChange = {
-                                    state.predictiveBack = it
-                                    context.putBoolean(
-                                        SettingsPrefs,
-                                        ShellSettingsController.KEY_PREDICTIVE_BACK,
-                                        it
-                                    )
-                                    // 即时生效：反射改写 ApplicationInfo 后重建 Activity（新窗口读取新 flag）
-                                    PredictiveBackUtils.applyImmediately(context, it)
-                                },
-                            )
-                        }
-                    }
+    // 调色风格 / 色彩规格两条外观线共用；COUI 未开启「跟随 Material 配色」时整组隐藏。
+    if (!isCouiLine || state.couiDynamicColor) {
+        group {
+            val styles = PaletteStyle.entries
+            list(
+                key = KeyPaletteStyle,
+                title = text.paletteStyle,
+                entries = styles.map { it.name }.toTypedArray(),
+                entryValues = styles.map { it.name }.toTypedArray(),
+                default = PaletteStyle.TonalSpot.name,
+                leading = {
+                    PrefIcon(
+                        icon = Icons.Rounded.Style,
+                        painter = painterResource(LucideR.drawable.lucide_ic_paintbrush),
+                    )
+                },
+                onChange = { name ->
+                    state.paletteStyle = styles.firstOrNull { it.name == name } ?: PaletteStyle.TonalSpot
+                    ThemePrefs.notifyChanged()
+                },
+            )
+            val specs = ColorSpec.SpecVersion.entries
+            list(
+                key = KeyColorSpec,
+                title = text.colorSpec,
+                entries = specs.map { it.name }.toTypedArray(),
+                entryValues = specs.map { it.name }.toTypedArray(),
+                default = ColorSpec.SpecVersion.SPEC_2025.name,
+                leading = {
+                    PrefIcon(
+                        icon = Icons.Rounded.DesignServices,
+                        painter = painterResource(LucideR.drawable.lucide_ic_pencil_ruler),
+                    )
+                },
+                onChange = { name ->
+                    state.colorSpec =
+                        specs.firstOrNull { it.name == name } ?: ColorSpec.SpecVersion.SPEC_2025
+                    ThemePrefs.notifyChanged()
                 },
             )
         }
+    }
 
-        // 界面缩放（page_scale）：拖动只更新页内状态，松手才提交偏好，避免重建全应用密度
-        item {
-            Box(modifier = Modifier.padding(top = couiBlockGap)) {
-                ThemeSliderCard(
-                    icon = Icons.Rounded.AspectRatio,
-                    painter = painterResource(LucideR.drawable.lucide_ic_scaling),
-                    title = stringResource(R.string.settings_page_scale),
-                    summary = stringResource(R.string.settings_page_scale_summary),
-                    valueText = "${(state.pageScale * 100).roundToInt()}%",
-                    value = state.pageScale,
-                    valueRange = PageScaleMin..PageScaleMax,
-                    steps = 0,
-                    onValueChange = { state.pageScale = it },
-                    onValueChangeFinished = {
-                        context.putFloat(
-                            SettingsPrefs,
-                            ShellSettingsController.KEY_PAGE_SCALE,
-                            state.pageScale
+    // 动态取色依赖 API 31（Monet）；COUI 线的「跟随 Material 配色」开关不依赖取色能力，API 31 以下也要出现。
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || isCouiLine) {
+        group {
+            // COUI 线单独决定用预设配色还是跟随 Material 的取色设置；放在动态取色上方
+            if (isCouiLine) {
+                switch(
+                    key = ThemeController.KEY_COUI_DYNAMIC_COLOR,
+                    title = text.couiFollowMaterial,
+                    summary = text.couiFollowMaterialSummary,
+                    default = false,
+                    leading = {
+                        PrefIcon(
+                            icon = Icons.Rounded.Colorize,
+                            painter = painterResource(LucideR.drawable.lucide_ic_pipette),
                         )
+                    },
+                    onChange = {
+                        state.couiDynamicColor = it
+                        ThemePrefs.notifyChanged()
+                    },
+                )
+                // 轮廓光只作用在 COUI 组件表面的描边与内光晕上，与配色选择互不影响
+                switch(
+                    key = ThemeController.KEY_COUI_CONTOUR_GLOW,
+                    title = text.couiContourGlow,
+                    summary = text.couiContourGlowSummary,
+                    default = true,
+                    leading = { PrefIcon(Icons.Rounded.Flare) },
+                    onChange = {
+                        state.couiContourGlow = it
+                        ThemePrefs.notifyChanged()
+                    },
+                )
+            }
+            // COUI 未开启「跟随 Material 配色」时收起动态取色；API 31 以下同样不出现
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                switch(
+                    key = "use_dynamic_color",
+                    title = text.useDynamicColor,
+                    summary = text.useDynamicColorSummary,
+                    default = true,
+                    visible = !isCouiLine || state.couiDynamicColor,
+                    leading = {
+                        PrefIcon(
+                            icon = Icons.Rounded.Style,
+                            painter = painterResource(LucideR.drawable.lucide_ic_paintbrush),
+                        )
+                    },
+                    onChange = { enabled ->
+                        state.dynamicColor = enabled
+                        // 开启动态取色时把自定义主题色归零，保证"跟随系统"色板与开关状态一致
+                        if (enabled) {
+                            state.keyColor = 0
+                            context.putInt(SettingsPrefs, "key_color", 0)
+                        }
                         ThemePrefs.notifyChanged()
                     },
                 )
             }
         }
+    }
 
-        item {
-            Spacer(modifier = Modifier.height(bottomSpace))
+    group {
+        // 模糊开关只对 Material 线生效：低于 API 31 没有 RenderEffect，
+        // COUI 底栏的玻璃质感由自身渲染器提供，两种情况都不出现
+        if (isRenderEffectSupported() && !isCouiLine) {
+            switch(
+                key = KeyEnableBlur,
+                title = text.enableBlur,
+                summary = text.enableBlurSummary,
+                default = false,
+                leading = { PrefIcon(Icons.Rounded.BlurOn) },
+                onChange = {
+                    state.enableBlur = it
+                    ThemePrefs.notifyChanged()
+                },
+            )
         }
+        // COUI 底栏本身就是浮起胶囊，悬浮底栏开关只对 Material 线有意义
+        if (!isCouiLine) {
+            switch(
+                key = KeyEnableFloatingBottomBar,
+                title = text.floatingBottomBar,
+                summary = text.floatingBottomBarSummary,
+                default = false,
+                leading = { PrefIcon(Icons.Rounded.CallToAction) },
+                onChange = {
+                    state.enableFloatingBottomBar = it
+                    ThemePrefs.notifyChanged()
+                },
+            )
+            // 悬浮形态只在开启悬浮底栏时才有意义；存的不一定是当前生效形态（旧键回流），默认值取生效值
+            if (state.enableFloatingBottomBar) {
+                list(
+                    key = ShellSettingsController.KEY_FLOATING_BOTTOM_BAR_STYLE,
+                    title = text.floatingBottomBarStyle,
+                    entries = arrayOf(text.floatingStyleClassic, text.floatingStyleLiquidGlass),
+                    entryValues = FloatingBottomBarStyle.entries.map { it.value }.toTypedArray(),
+                    default = state.floatingBottomBarStyle.value,
+                    leading = { PrefIcon(Icons.Rounded.Style) },
+                    onChange = { value ->
+                        state.floatingBottomBarStyle = FloatingBottomBarStyle.fromValue(value)
+                        ThemePrefs.notifyChanged()
+                    },
+                )
+            }
+        }
+        // 多彩徽标是 COUI 线的观感，Material 线固定用主题色单色徽标，所以开关只在 COUI 线出现
+        if (isCouiLine) {
+            switch(
+                key = ShellSettingsController.KEY_CATEGORY_BADGE_COLORS,
+                title = text.categoryBadgeColors,
+                summary = text.categoryBadgeColorsSummary,
+                default = true,
+                leading = {
+                    PrefIcon(
+                        icon = Icons.Rounded.Palette,
+                        painter = painterResource(LucideR.drawable.lucide_ic_palette),
+                    )
+                },
+                onChange = {
+                    state.categoryBadgeColors = it
+                    ThemePrefs.notifyChanged()
+                },
+            )
+        }
+        if (PredictiveBackUtils.isSupported()) {
+            switch(
+                key = ShellSettingsController.KEY_PREDICTIVE_BACK,
+                title = text.predictiveBack,
+                summary = text.predictiveBackSummary,
+                default = true,
+                leading = {
+                    PrefIcon(
+                        icon = Icons.AutoMirrored.Rounded.MenuOpen,
+                        painter = painterResource(LucideR.drawable.lucide_ic_panel_left_open),
+                    )
+                },
+                onChange = { enabled ->
+                    state.predictiveBack = enabled
+                    // 即时生效：反射改写 ApplicationInfo 后重建 Activity（新窗口读取新 flag）
+                    PredictiveBackUtils.applyImmediately(context, enabled)
+                },
+            )
+        }
+    }
+
+    // 界面缩放（page_scale）：DSL 滑条只有 Int 档，这里是 Float 且存的就是 float，
+    // 用 raw 自定义卡保留原控件与「拖动只更新页内状态、松手才提交」的语义
+    custom(raw = true) {
+        ThemeSliderCard(
+            icon = Icons.Rounded.AspectRatio,
+            painter = painterResource(LucideR.drawable.lucide_ic_scaling),
+            title = text.pageScale,
+            summary = text.pageScaleSummary,
+            valueText = "${(state.pageScale * 100).roundToInt()}%",
+            value = state.pageScale,
+            valueRange = PageScaleMin..PageScaleMax,
+            steps = 0,
+            onValueChange = { state.pageScale = it },
+            onValueChangeFinished = {
+                context.putFloat(SettingsPrefs, ShellSettingsController.KEY_PAGE_SCALE, state.pageScale)
+                ThemePrefs.notifyChanged()
+            },
+        )
     }
 }
 
@@ -815,14 +777,8 @@ private fun ThemeSliderCard(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
-    // 行首图标与同页开关 / 下拉行同一套取法：Material 线用 Material 矢量图与 onSurface（行首图标取卡片前景色），
-    // COUI 线用 Lucide 图与页面标题色，两条线都不再固定用 onSurfaceVariant 这类淡色
-    val isCoui = LocalUiMode.current == UiMode.Coui
-    val iconTint = when (LocalUiMode.current) {
-        UiMode.Material -> MaterialTheme.colorScheme.onSurface
-        UiMode.Coui -> CouiPageDefaults.themeColors().title
-    }
-    val iconPainter = if (isCoui) painter ?: rememberVectorPainter(icon) else rememberVectorPainter(icon)
+    // 行首图标走样式位：两条线各自优先自己的图标资源集（矢量图 / 绘画），
+    // 着色与尺寸由样式位统一，和同页开关、下拉行保持一致
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -833,12 +789,7 @@ private fun ThemeSliderCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = iconPainter,
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = if (isCoui) Modifier.size(CouiPageDefaults.iconSize) else Modifier,
-                )
+                PrefIcon(icon = icon, painter = painter)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     ThemeCardTitle(text = title)
@@ -866,43 +817,20 @@ private fun ThemeSliderCard(
     }
 }
 
-/** 卡片标题：Material 取 titleMedium，COUI 取偏好标题的语义字体 */
+/** 卡片标题：走行标题的语义字体与配色 */
 @Composable
-private fun ThemeCardTitle(text: String) {
-    when (LocalUiMode.current) {
-        UiMode.Material -> Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+private fun ThemeCardTitle(text: String) = PrefRowTitle(text = text)
 
-        UiMode.Coui -> CouiText(
-            text = text,
-            kind = CouiTextKind.ItemTitle,
-            color = CouiPageDefaults.themeColors().title,
-        )
-    }
-}
-
-/** 卡片说明与当前值：Material 取 bodyMedium，COUI 取偏好说明的语义字体 */
+/** 卡片说明与当前值：走页内说明的语义字体与配色 */
 @Composable
-private fun ThemeCardSummary(text: String) {
-    when (LocalUiMode.current) {
-        UiMode.Material -> Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun ThemeCardSummary(text: String) = PrefNote(text = text)
 
-        UiMode.Coui -> CouiText(
-            text = text,
-            kind = CouiTextKind.ItemSummary,
-            color = CouiPageDefaults.themeColors().summary,
-        )
-    }
-}
-
-/** 主题预览卡片：以当前选择实时渲染一块迷你界面 */
+/**
+ * 主题预览卡片：以当前选择实时渲染一块迷你界面。
+ *
+ * 这里按外观线选的是「预览卡自己长什么样」（预览卡画的就是本线页面的样子），
+ * 不是同一个控件的两种外形，所以两份预览各画各的，不套用样式位。
+ */
 @Composable
 private fun ThemePreviewCard(
     appSettings: AppSettings,
@@ -1096,15 +1024,11 @@ private fun CouiPreviewCard(isDark: Boolean) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (LocalUiMode.current == UiMode.Coui) {
-                    Icon(
-                        painter = painterResource(LucideR.drawable.lucide_ic_house),
-                        contentDescription = null,
-                        tint = colors.accent,
-                    )
-                } else {
-                    Icon(Icons.Filled.Home, null, tint = colors.accent)
-                }
+                Icon(
+                    painter = painterResource(LucideR.drawable.lucide_ic_house),
+                    contentDescription = null,
+                    tint = colors.accent,
+                )
             }
         }
     }

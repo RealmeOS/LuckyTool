@@ -14,9 +14,7 @@ import com.luckyzyx.luckytool.hook.utils.DynamicDisplayInfoUtils
 import com.luckyzyx.luckytool.service.base.BaseControllerService
 import com.luckyzyx.luckytool.utils.LogUtils
 import com.topjohnwu.superuser.ipc.RootService
-import org.lsposed.lsparanoid.Obfuscate
 
-@Obfuscate
 object RefreshRateService : BaseControllerService<IRefreshRateController>() {
     override val TAG = "RefreshRateService"
     override var controllerService: Class<*> = classOf<RefreshRateControllerService>()
@@ -25,7 +23,6 @@ object RefreshRateService : BaseControllerService<IRefreshRateController>() {
         return IRefreshRateController.Stub.asInterface(iBinder)
     }
 
-    @Obfuscate
     @Suppress("PrivatePropertyName", "ConstPropertyName")
     class RefreshRateControllerService : RootService() {
         private val TAG = "RefreshRateControllerService"
@@ -92,12 +89,12 @@ object RefreshRateService : BaseControllerService<IRefreshRateController>() {
                         val display = displayManager.getDisplay(0)
                         val displayInfo = DisplayInfo()
                         if (!display.getDisplayInfo(displayInfo)) {
-                            LogUtils.e(TAG, "getSupportModes", "getDisplayInfo -> false", true)
+                            LogUtils.d(TAG, "getSupportModes", "getDisplayInfo -> false", true)
                             return@apply
                         }
                         val dynamicInfo = getDynamicDisplayInfo(displayInfo)
                         if (dynamicInfo == null) {
-                            LogUtils.e(
+                            LogUtils.d(
                                 TAG,
                                 "getSupportModes",
                                 "dynamicInfo is null, address = ${displayInfo.address}",
@@ -116,7 +113,7 @@ object RefreshRateService : BaseControllerService<IRefreshRateController>() {
                             allDisplayModes.forEach {
                                 val mode = getDisplayMode(it)
                                 if (mode == null) {
-                                    LogUtils.e(
+                                    LogUtils.d(
                                         TAG, "getSupportModes", "parse mode failed -> $it", true
                                     )
                                 } else {
@@ -126,7 +123,7 @@ object RefreshRateService : BaseControllerService<IRefreshRateController>() {
                             }
                         }
                     }
-                    LogUtils.e(TAG, "getSupportModes", "Final size ${list.size}", true)
+                    LogUtils.d(TAG, "getSupportModes", "Final size ${list.size}", true)
                     list
                 } catch (e: Exception) {
                     LogUtils.e(TAG, "getSupportModes", "$e", true)

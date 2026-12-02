@@ -25,7 +25,6 @@ import com.luckyzyx.luckytool.utils.DexkitUtils
 import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.PackageUtils
 import com.luckyzyx.luckytool.utils.SDK
-import org.lsposed.lsparanoid.Obfuscate
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.query.enums.StringMatchType
 import java.lang.reflect.Field
@@ -84,7 +83,6 @@ private fun fastBlur(bitmap: Bitmap, radius: Int): Bitmap {
  *
  * 目标在 SystemUIPlugin.apk，随 OTA 重混淆；混淆类全部由 DexKit 语义锚点解析。
  */
-@Obfuscate
 object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     private const val TAG = "LuckyTool"
 
