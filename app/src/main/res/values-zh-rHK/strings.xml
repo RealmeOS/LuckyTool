@@ -307,7 +307,6 @@
     <string name="remove_gt_mode_notification">移除 GT 模式通知</string>
 
     <string name="allow_long_press_notification_modifiable">允許長按通知可修改</string>
-    <string name="remove_notification_manager_limit">移除通知管理限制</string>
     <string name="disable_high_volume_warning_notifications">禁用高音量警告通知</string>
     <string name="remove_notification_pin_number_limit">移除通知置頂數量限制</string>
     <string name="enable_keep_notification_when_app_stop">啟用應用停止時保留通知</string>
@@ -341,6 +340,8 @@
 
     <string name="StatusBarBluetoothIcon">藍芽圖示</string>
     <string name="hide_icon_when_bluetooth_not_connected">未連線藍芽時隱藏圖示</string>
+    <string name="hide_bluetooth_icon_ignore_wearables">忽略智慧手錶</string>
+    <string name="hide_bluetooth_icon_ignore_wearables_summary">智慧手錶等穿戴裝置不計為已連線裝置</string>
 
     <string name="StatusBarOtherIcon">其他圖示</string>
     <string name="remove_high_performance_mode_icon">移除高效能模式圖示</string>
@@ -860,6 +861,8 @@
     <string name="force_display_disabled_apps_manager">強制顯示已停用應用管理器</string>
     <string name="auto_unlock_restricted_settings">自動解鎖受限制的設定</string>
     <string name="auto_jump_accessibility_settings">自動跳轉無障礙設定</string>
+    <string name="fix_developer_tile_long_press">修復開發者快速設定長按跳轉</string>
+    <string name="fix_developer_tile_long_press_summary">長按「無線偵錯」快速設定開啟無線偵錯頁面，長按「顯示輕觸回應」開啟開發人員選項，而不是只把設定帶到前景</string>
     <string name="auto_unlock_restricted_settings_summary">點選灰色選項時自動解鎖此限制</string>
     <string name="enable_dedicated_ram_for_games">啟用遊戲專屬記憶體</string>
 
@@ -1127,6 +1130,14 @@
     <string name="unlock_fluid_cloud">解鎖流體雲</string>
     <string name="enable_run_in_background">啟用後台掛機</string>
     <string name="enable_run_in_background_summary">可能需要安裝舊版本側邊欄</string>
+    <string name="run_in_background_tool">後台掛機入口</string>
+    <string name="run_in_background_tool_summary">後台掛機會佔用側邊欄裡這個工具的位置</string>
+    <string name="run_in_background_tool_recent_files">最近檔案</string>
+    <string name="run_in_background_tool_wechat_scan">微信掃一掃</string>
+    <string name="run_in_background_tool_screen_shot">截圖</string>
+    <string name="run_in_background_tool_screen_record">螢幕錄影</string>
+    <string name="run_in_background_tool_clean_storage">清理儲存</string>
+    <string name="run_in_background_tool_sound_record">錄音</string>
     <string name="enable_game_ai_play">啟用AI遊戲輔助</string>
 
     <!--OplusSoundRecorder-->
@@ -1613,4 +1624,6 @@
     <string name="settings_enable_glass_summary">啟用懸浮底欄的液態玻璃效果</string>
     <string name="allow_third_party_installer">允許第三方安裝程式</string>
     <string name="allow_third_party_installer_summary">依系統預設選擇開啟 APK，允許記住第三方安裝程式</string>
+    <string name="back_during_app_launch_goes_to_app">應用程式開啟動畫期間返回手勢留在應用程式內</string>
+    <string name="back_during_app_launch_goes_to_app_summary">應用程式仍在開啟時，返回手勢在應用程式內返回上一頁，而不是回到主畫面</string>
 </resources>

@@ -286,7 +286,6 @@
     <string name="remove_notifications_for_mute_notifications">移除通知勿扰通知</string>
     <string name="remove_gt_mode_notification">移除 GT 模式通知</string>
     <string name="allow_long_press_notification_modifiable">允许长按通知可修改</string>
-    <string name="remove_notification_manager_limit">移除通知管理限制</string>
     <string name="disable_high_volume_warning_notifications">禁用高音量警告通知</string>
     <string name="remove_notification_pin_number_limit">移除通知置顶数量限制</string>
     <string name="enable_keep_notification_when_app_stop">启用应用停止时保留通知</string>
@@ -316,6 +315,8 @@
     <string name="hide_nosim_noservice">隐藏 SIM 卡无服务图标</string>
     <string name="StatusBarBluetoothIcon">蓝牙图标</string>
     <string name="hide_icon_when_bluetooth_not_connected">未连接蓝牙时隐藏图标</string>
+    <string name="hide_bluetooth_icon_ignore_wearables">忽略智能手表</string>
+    <string name="hide_bluetooth_icon_ignore_wearables_summary">智能手表等穿戴设备不计为已连接设备</string>
     <string name="StatusBarOtherIcon">其他图标</string>
     <string name="remove_high_performance_mode_icon">移除高性能模式图标</string>
     <string name="remove_statusbar_securepayment_icon">移除支付保护图标</string>
@@ -780,6 +781,8 @@
     <string name="force_display_disabled_apps_manager">强制显示已停用应用管理器</string>
     <string name="auto_unlock_restricted_settings">自动解锁受限制的设置</string>
     <string name="auto_jump_accessibility_settings">自动跳转无障碍设置</string>
+    <string name="fix_developer_tile_long_press">修复开发者快捷开关长按跳转</string>
+    <string name="fix_developer_tile_long_press_summary">长按「无线调试」快捷开关打开无线调试页面，长按「显示点按操作」打开开发者选项，而不是只把设置带到前台</string>
     <string name="auto_unlock_restricted_settings_summary">点击灰色选项时自动解锁此限制</string>
     <string name="enable_dedicated_ram_for_games">启用游戏专属内存</string>
     <string name="settings_sound">声音</string>
@@ -1006,6 +1009,14 @@
     <string name="unlock_fluid_cloud">解锁流体云</string>
     <string name="enable_run_in_background">启用后台挂机</string>
     <string name="enable_run_in_background_summary">可能需要安装旧版本侧边栏</string>
+    <string name="run_in_background_tool">后台挂机入口</string>
+    <string name="run_in_background_tool_summary">后台挂机会占用侧边栏里这个工具的位置</string>
+    <string name="run_in_background_tool_recent_files">最近文件</string>
+    <string name="run_in_background_tool_wechat_scan">微信扫一扫</string>
+    <string name="run_in_background_tool_screen_shot">截屏</string>
+    <string name="run_in_background_tool_screen_record">录屏</string>
+    <string name="run_in_background_tool_clean_storage">清理存储</string>
+    <string name="run_in_background_tool_sound_record">录音</string>
     <string name="enable_game_ai_play">启用AI游戏辅助</string>
     <!--OplusSoundRecorder-->
     <string name="enable_record_calls_on_third_party_apps">启用三方应用通话录音</string>
@@ -1481,4 +1492,6 @@
     <string name="metis_rule_heytap_http_summary">目标为 com.heytap.browser 且链接是合法 http(s) 的卡片参与重定向</string>
     <string name="metis_rule_browser_card">其他浏览器 http(s) 卡片（实验性）</string>
     <string name="metis_rule_browser_card_summary">目标为其他浏览器且链接是合法 http(s) 的卡片参与重定向。实验性：需要自身应用处理链接的卡片可能受影响</string>
+    <string name="back_during_app_launch_goes_to_app">应用打开动画期间返回手势留在应用内</string>
+    <string name="back_during_app_launch_goes_to_app_summary">应用仍在打开时，返回手势在应用内返回上一页，而不是回到桌面</string>
 </resources>

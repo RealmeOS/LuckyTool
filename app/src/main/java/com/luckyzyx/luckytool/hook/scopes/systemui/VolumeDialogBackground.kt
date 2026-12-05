@@ -14,6 +14,7 @@ import com.highcapable.kavaref.KavaRef.Companion.resolve
 import com.highcapable.kavaref.extension.VariousClass
 import com.highcapable.yukihookapi.extension.kavaref.hook
 import com.highcapable.yukihookapi.extension.kavaref.hookAll
+import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.extension.kavaref.toClass
 import com.highcapable.yukihookapi.extension.kavaref.toClassOrNull
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
@@ -21,14 +22,13 @@ import com.luckyzyx.luckytool.utils.ModulePrefs
 import com.luckyzyx.luckytool.utils.dp
 import com.luckyzyx.luckytool.utils.formatColorAlpha
 import com.luckyzyx.luckytool.utils.getOSVersionCode
-import org.luckypray.dexkit.DexKitBridge
 
-class VolumeDialogBackground(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
+object VolumeDialogBackground : YukiBaseHooker() {
 
     override fun onHook() {
         val osCode = getOSVersionCode
         if (osCode >= 37) loadHooker(VolumeDialog)
-        else if (osCode >= 35) loadHooker(VolumeDialogV15(dexKitBridge))
+        else if (osCode >= 35) loadHooker(VolumeDialogV15)
         else loadHooker(VolumeDialogV14)
     }
 
@@ -118,7 +118,7 @@ class VolumeDialogBackground(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
         }
     }
 
-    class VolumeDialogV15(val dexKitBridge: DexKitBridge) : YukiBaseHooker() {
+    object VolumeDialogV15 : YukiBaseHooker() {
         override fun onHook() {
             var customAlpha =
                 preferences(ModulePrefs).getInt("custom_volume_dialog_background_transparency", -1)
@@ -134,9 +134,7 @@ class VolumeDialogBackground(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
             ).toClass()
 
             volumnDialogClazz.resolve().apply {
-                firstMethodOrNull { name = "isSurrealQualityOn" }?.hook {
-                    intercept(false)
-                }
+                firstMethodOrNull { name = "isSurrealQualityOn" }?.intercept { false }
 
                 firstMethod { name { it.startsWith("initDialog") } }.hook {
                     after {
@@ -346,9 +344,7 @@ class VolumeDialogBackground(val dexKitBridge: DexKitBridge) : YukiBaseHooker() 
             ).toClass()
 
             volumnDialogClazz.resolve().apply {
-                firstMethodOrNull { name = "isSurrealQualityOn" }?.hook {
-                    intercept(false)
-                }
+                firstMethodOrNull { name = "isSurrealQualityOn" }?.intercept { false }
 
                 firstMethod { parameters(DialogInterface::class) }.hook {
                     before {
