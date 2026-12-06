@@ -91,10 +91,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     private const val PLUGIN_CLASS_LOADER_FACTORY =
         "com.android.systemui.shared.plugins.PluginInstance\$PluginFactory"
 
-    // 非混淆模型包：图片模型图标载荷的标记接口
-    private const val ICON_PAYLOAD_TYPE =
-        "com.oplus.systemui.plugins.shared.template.component.model.h"
-
     private const val MAX_OFFICIAL_PICTURES = 64
 
     private const val MAX_SLOTS_PER_CAPSULE = 6
@@ -120,7 +116,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     private const val GLASS_WHITE_ALPHA = 60
     private const val GLASS_SOFT_WHITE_ALPHA = 12
     private const val GLASS_EDGE_LIGHT_ALPHA = 16
-    private const val GLASS_SATURATION_ALPHA = 0
     private const val GLASS_AVERAGE_TINT_ALPHA = 72
     private const val GLASS_AVERAGE_TINT_LIGHTEN = 18
     private const val GLASS_HIGHLIGHT_THRESHOLD = 205
@@ -152,9 +147,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     // 官方模型里出现过的默认图标，直接落图时排除，避免图标被玻璃化
     private val iconSignatures = LinkedHashSet<Long>()
 
-    // 图片模型上的图标载荷方法，名称随 OTA 变化
-    private val iconPayloadMethodByClass = WeakHashMap<Class<*>, Method>()
-
     // CapsuleView -> 它内部的全部 CustomLottieView（一个胶囊有图片槽 + 动画槽）
     private val lottiesByCapsule = WeakHashMap<View, MutableList<View>>()
 
@@ -162,16 +154,8 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     private val itemByCapsule = WeakHashMap<View, Any>()
     private val keyByCapsule = WeakHashMap<View, String>()
 
-    // 缩回/展开会连续两次触发 uiState：先清空列表，再按相同 key 重建胶囊。
-    // 只跨这两次同步调用保留封面，重建后立即释放。
-    private val carryArtByKey = HashMap<String, Bitmap>()
-
-    // 新会话的位图模型先于新胶囊到达时，作废旧会话封面，避免被上一应用封面覆盖。
-    @Volatile
-    private var preCapsulePictureSeq = 0L
-
-    @Volatile
-    private var carryPictureSeq = -1L
+    // 官方 viewItem 的内容视图 -> 该会话最后一次官方封面；切回同一会话直接复用。
+    private val artBySession = WeakHashMap<View, Bitmap>()
 
     @Volatile
     private var modelSeqCounter = 0L
@@ -452,14 +436,20 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
         //    CapsuleView.setHidden(Z) 是每个胶囊的官方可见标记，
         //    setCapsuleMiniViewShown(Z) 是缩回/展开。
         val capsuleContainer = load(CAPSULE_CONTAINER, loader)
-        val capsuleContainerUiStateMethod = capsuleContainer?.declaredMethods?.firstOrNull {
-            it.parameterCount == 2 &&
-                it.parameterTypes[1] == java.lang.Boolean.TYPE &&
-                it.returnType == Void.TYPE &&
-                it.parameterTypes[0].name.startsWith(
-                    "com.oplus.systemui.plugins.seedling.capsule.ui.model."
-                )
-        }
+        val capsuleContainerUiStateMethod = runCatching {
+            bridge.findMethod {
+                matcher {
+                    paramCount(2)
+                    usingStrings("handleUiStateChanged: uiState=")
+                }
+            }.mapNotNull { data ->
+                runCatching { data.getMethodInstance(loader) }.getOrNull()
+            }.firstOrNull { method ->
+                method.declaringClass.name == CAPSULE_CONTAINER &&
+                    method.parameterTypes[1] == java.lang.Boolean.TYPE &&
+                    method.returnType == Void.TYPE
+            }
+        }.getOrNull()
         val capsuleViewHiddenMethod = capsuleView?.declaredMethods?.firstOrNull {
             it.name == "setHidden" &&
                 it.parameterCount == 1 &&
@@ -534,29 +524,26 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
                 } else {
                     null
                 }
-                val payload = if (isDrawableModel) iconPayload(data) else null
-
-                // 官方模型里的图标载荷/图标字段：任何模块都记录，供直接落图路径排除图标
-                payload?.let { drawableField(it)?.let { d -> rememberIcon(d) } }
+                // 官方模型里的图标字段：任何模块都记录，供直接落图路径排除图标
                 icon?.let { rememberIcon(it) }
 
                 // 只有主图模块才配决定胶囊背景；头部图标/装饰模块只记录图标身份
                 if (!isMainPicture) return@after
                 // 其它流体云（非媒体音乐服务）不碰背景
                 if (key != null && !isMusicKey(key)) return@after
-                if (art != null && capsule == null) {
-                    preCapsulePictureSeq++
-                }
 
                 // 官方语义：
                 //   位图模型 + BITMAP            -> 真封面
                 //   位图模型 + RESOURCE/RES_URI  -> 应用图标（无专辑图）
-                //   Drawable 模型 + 图标载荷     -> 无专辑图
+                //   Drawable 模型 + 图标 Drawable -> 无专辑图
                 //   null / 未知模型              -> 绑定中间态，保持现状
                 val hasArtAlready = capsule != null &&
-                    (artByCapsule[capsule] != null || carryArtFor(key) != null)
+                    (artByCapsule[capsule] != null ||
+                        sessionViewOf(capsule)?.let {
+                            artBySession[it]?.takeIf { art -> !art.isRecycled }
+                        } != null)
                 val resourceIcon = isBitmapModel && art != null && sourceIsResourceIcon(data)
-                val iconSignal = payload != null || (isDrawableModel && icon != null)
+                val iconSignal = isDrawableModel && icon != null
                 // 官方换封面时会先落一次图标（Drawable + icon），随后位图模型才到。
                 // 已经有玻璃时这次图标只是过渡，保持原封面，避免黑底闪烁。
                 val noArt = resourceIcon || (iconSignal && !hasArtAlready)
@@ -667,35 +654,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
         return synchronized(iconSignatures) { iconSignatures.contains(signature) }
     }
 
-    /**
-     * 图片模型的图标载荷方法（名称随 OTA 变化）。
-     * 返回非空表示官方这次画的是应用图标 / 图标动画，而不是封面。
-     */
-    private fun iconPayload(model: Any): Any? {
-        val type = model.javaClass
-        val method = iconPayloadMethodByClass[type] ?: runCatching {
-            type.methods.firstOrNull {
-                it.parameterCount == 0 && it.returnType.name == ICON_PAYLOAD_TYPE
-            }
-        }.getOrNull()?.also { iconPayloadMethodByClass[type] = it } ?: return null
-        return runCatching { method.invoke(model) }.getOrNull()
-    }
-
-    /** 从图标载荷里取出它真正要画的 Drawable（字段可能包一层）。 */
-    private fun drawableField(payload: Any): Drawable? {
-        (modelField(payload, Drawable::class.java) as? Drawable)?.let { return it }
-        payload.javaClass.declaredFields.forEach { field ->
-            val value = runCatching {
-                field.isAccessible = true
-                field.get(payload)
-            }.getOrNull()
-            if (value != null && value !== payload) {
-                (modelField(value, Drawable::class.java) as? Drawable)?.let { return it }
-            }
-        }
-        return null
-    }
-
     /** 官方每帧布局胶囊 drawable 的入口，真正绘制的 CapsuleView 必经。 */
     private fun hookCapsuleViewDraw(method: Method) {
         method.hook {
@@ -729,16 +687,8 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
      */
     private fun hookCapsuleContainerUiState(method: Method) {
         method.hook {
-            before {
-                (instance as? View)?.let { captureCarryArt(it) }
-            }
             after {
-                val hasCapsules = (instance as? View)
-                    ?.let { refreshCapsulesUnder(it) } == true
-                if (hasCapsules) {
-                    carryArtByKey.clear()
-                    carryPictureSeq = -1L
-                }
+                (instance as? View)?.let { refreshCapsulesUnder(it) }
             }
         }
     }
@@ -766,21 +716,21 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
         }
     }
 
-    private fun refreshCapsulesUnder(root: View): Boolean {
+    private fun refreshCapsulesUnder(root: View) {
         val capsules = mutableListOf<View>()
         collectCapsuleViews(root, capsules, 0)
         for (capsule in capsules) {
             val sessionView = sessionViewOf(capsule)
             val oldSessionView = sessionViewByCapsule[capsule]
             if (oldSessionView != null && sessionView != null && oldSessionView !== sessionView) {
-                // 官方把同一个 CapsuleView 换绑到另一条会话：旧会话图状态作废，
-                // 背景保持到新会话的位图模型落下，避免切换瞬间黑底。
+                // 官方把同一个 CapsuleView 换绑到另一条会话：先清掉旧会话玻璃，
+                // 有新会话缓存或官方图片时再贴回去，避免一直沿用上一应用封面。
                 clearCapsuleState(capsule)
+                restoreBackground(capsule)
             }
             if (sessionView != null) sessionViewByCapsule[capsule] = sessionView
             refreshCapsule(capsule)
         }
-        return capsules.isNotEmpty()
     }
 
     private fun collectCapsuleViews(view: View, out: MutableList<View>, depth: Int) {
@@ -867,11 +817,15 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
             return
         }
         if (artByCapsule[capsule] == null) {
-            carryArtFor(key)?.let { art ->
-                setCapsuleArt(capsule, art)
+            adoptPending(capsule)
+        }
+        if (artByCapsule[capsule] == null) {
+            sessionViewOf(capsule)?.let { session ->
+                artBySession[session]?.takeIf { !it.isRecycled }?.let { art ->
+                    setCapsuleArt(capsule, art)
+                }
             }
         }
-        adoptPending(capsule)
         val art = artByCapsule[capsule]
         if (art != null && !art.isRecycled) {
             if (glassSources[capsule] === art &&
@@ -1037,13 +991,14 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     private fun setCapsuleArt(capsule: View, bitmap: Bitmap) {
         artByCapsule[capsule] = bitmap
         noArtByCapsule.remove(capsule)
+        sessionViewOf(capsule)?.let { artBySession[it] = bitmap }
         rememberOfficialPicture(bitmap)
     }
 
     private fun markCapsuleNoArt(capsule: View) {
         artByCapsule.remove(capsule)
         noArtByCapsule[capsule] = true
-        capsuleKeyOf(capsule)?.let { carryArtByKey.remove(it) }
+        sessionViewOf(capsule)?.let { artBySession.remove(it) }
     }
 
     private fun clearCapsuleState(capsule: View) {
@@ -1090,36 +1045,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
     }
 
     private fun isMusicKey(key: String?): Boolean = key?.contains(MUSIC_SERVICE_ID) == true
-
-    /**
-     * 自动缩回时官方先以空 viewList 调 uiState，再以相同 key 重建胶囊。
-     * 空捕获不能覆盖已有封面；捕获到新胶囊后再替换交接内容。
-     */
-    private fun captureCarryArt(root: View) {
-        val capsules = mutableListOf<View>()
-        collectCapsuleViews(root, capsules, 0)
-        val captured = HashMap<String, Bitmap>()
-        for (capsule in capsules) {
-            val key = capsuleKeyOf(capsule) ?: continue
-            if (!isMusicKey(key) || captured.containsKey(key)) continue
-            val art = artByCapsule[capsule]?.takeIf { !it.isRecycled } ?: continue
-            captured[key] = art
-        }
-        if (captured.isNotEmpty()) {
-            carryArtByKey.clear()
-            carryArtByKey.putAll(captured)
-            carryPictureSeq = preCapsulePictureSeq
-        }
-    }
-
-    private fun carryArtFor(key: String?): Bitmap? {
-        if (key == null || !isMusicKey(key)) return null
-        if (carryPictureSeq != preCapsulePictureSeq) return null
-        val art = carryArtByKey[key] ?: return null
-        if (!art.isRecycled) return art
-        carryArtByKey.remove(key)
-        return null
-    }
 
     /** 预渲染模糊底图 + 平均色 tint，供 GlassDrawable 复用。 */
     private class PreparedAlbum(val source: Bitmap, val signature: Long) {
@@ -1243,8 +1168,6 @@ object MediaMusicFluidCloudGlassEffect : YukiBaseHooker() {
                 android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
             canvas.drawBitmap(bitmap, 0f, 0f, overlayPaint)
             overlayPaint.xfermode = null
-            overlayPaint.color = Color.argb(GLASS_SATURATION_ALPHA, 255, 255, 255)
-            canvas.drawRoundRect(rect, radius, radius, overlayPaint)
             overlayPaint.color = prepared.averageTint
             canvas.drawRoundRect(rect, radius, radius, overlayPaint)
             overlayPaint.color = Color.argb(GLASS_WHITE_ALPHA, 255, 255, 255)
